@@ -47,11 +47,15 @@ impl CodeConfig {
     /// An address typed in Settings, carrying the token from `token_file`
     /// only when it names the configured `url`'s origin and carries no
     /// token of its own: the secret must reach no other server, and a token
-    /// the user typed is theirs to test.
+    /// the user typed is theirs to test. The saved `url` itself, unedited,
+    /// is the address pages use, whatever `?tkn=` it carries.
     pub(crate) fn with_file_token(&self, url: WebUrl) -> WebUrl {
         let (Some(token), Some(configured)) = (&self.file_token.token, &self.url) else {
             return url;
         };
+        if &url == configured {
+            return self.address().cloned().unwrap_or(url);
+        }
         if url.origin() != configured.origin() || token_of(&url).is_some() {
             return url;
         }

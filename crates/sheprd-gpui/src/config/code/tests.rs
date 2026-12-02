@@ -14,7 +14,8 @@ fn load(token: Option<&[u8]>, url: &str, extra: &str) -> (Config, PathBuf, tempf
         fs::write(&file, token).unwrap();
     }
     let local = format!(
-        "theme = \"Nord\"\n[code]\nurl = \"{url}\"\ntoken_file = \"{}\"\n{extra}",
+        // A literal string: a Windows path's backslashes are not escapes.
+        "theme = \"Nord\"\n[code]\nurl = \"{url}\"\ntoken_file = '{}'\n{extra}",
         file.display()
     );
     fs::write(dir.path().join("config-gpui.local.toml"), local).unwrap();
@@ -131,6 +132,14 @@ fn only_the_configured_server_gets_the_files_token_from_settings() {
     ] {
         assert_eq!(typed(other).as_str(), other);
     }
+    // The saved address, unedited, tests as pages use it, even when it
+    // carries an older token.
+    let (config, _, _dir) = load(Some(b"new"), &format!("{URL}?tkn=old"), "");
+    let saved = config.code.url.clone().unwrap();
+    assert_eq!(
+        config.code.with_file_token(saved).as_str(),
+        "http://127.0.0.1:38517/?tkn=new"
+    );
     // Without a token file nothing changes.
     let unset = CodeConfig::default();
     let url = WebUrl::try_from(URL).unwrap();

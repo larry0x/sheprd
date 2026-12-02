@@ -302,6 +302,19 @@ impl SettingsWindow {
         }
     }
 
+    /// Forgets the test when a reload changed the address pages use, as a
+    /// new token file does with the field's text unchanged: its result, or
+    /// its answer still on the way, is not this address's.
+    pub(in crate::settings_window) fn forget_code_test_unless(
+        &mut self,
+        before: &crate::config::CodeConfig,
+    ) {
+        if before.address() != self.config.code.address() {
+            self.code.test = Test::Idle;
+            self.code.generation += 1;
+        }
+    }
+
     /// The address a test asks: the field's, when it holds one, else the
     /// saved one, carrying the token from `token_file` if there is one.
     fn code_test_url(&self, cx: &App) -> Option<WebUrl> {
