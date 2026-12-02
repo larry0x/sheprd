@@ -303,13 +303,14 @@ impl SettingsWindow {
     }
 
     /// The address a test asks: the field's, when it holds one, else the
-    /// saved one.
+    /// saved one, carrying the token from `token_file` if there is one.
     fn code_test_url(&self, cx: &App) -> Option<WebUrl> {
         self.code
             .field
             .as_ref()
             .and_then(|field| WebUrl::from_typed(field.input.read(cx).text()).ok())
             .or_else(|| self.config.code.url.clone())
+            .map(|url| self.config.code.with_file_token(url))
     }
 
     /// Asks the server whether it answers, off the UI thread.
@@ -412,6 +413,12 @@ impl SettingsWindow {
         self.control_card(&fl!("settings-code-server"))
             .child(self.control_note(fl!("settings-code-address-note")))
             .child(field)
+            .when_some(self.config.code.token_file.as_ref(), |card, path| {
+                card.child(self.control_note(fl!(
+                    "settings-code-token-file",
+                    path = sheprd_client::text::safe_text(&path.to_string_lossy(), 200)
+                )))
+            })
             .when(invalid, |card| {
                 card.child(
                     self.control_note(fl!("settings-code-address-invalid", example = EXAMPLE)),
