@@ -149,3 +149,15 @@ fn without_a_token_file_nothing_changes() {
     assert_eq!(address(&config), "http://127.0.0.1:1/?tkn=a");
     assert_eq!(config.code.file_token, FileToken::default());
 }
+
+#[test]
+fn the_config_check_reports_the_token_file_too() {
+    let (_, file, dir) = load(None, URL, "");
+    let config = Config::check_files_at(
+        &dir.path().join("config-gpui.toml"),
+        &dir.path().join("absent.toml"),
+    )
+    .unwrap();
+    let warning = config.diagnostic().unwrap();
+    assert!(warning.contains(&file.display().to_string()), "{warning}");
+}
