@@ -44,13 +44,18 @@ impl CodeConfig {
         self.file_token.url.as_ref().or(self.url.as_ref())
     }
 
-    /// `url` carrying the token from `token_file`, for an address typed in
-    /// Settings; unchanged when there is no such token.
+    /// An address typed in Settings, carrying the token from `token_file`
+    /// only when it names the configured `url`'s origin and carries no
+    /// token of its own: the secret must reach no other server, and a token
+    /// the user typed is theirs to test.
     pub(crate) fn with_file_token(&self, url: WebUrl) -> WebUrl {
-        match &self.file_token.token {
-            Some(token) => with_token(&url, token).unwrap_or(url),
-            None => url,
+        let (Some(token), Some(configured)) = (&self.file_token.token, &self.url) else {
+            return url;
+        };
+        if url.origin() != configured.origin() || token_of(&url).is_some() {
+            return url;
         }
+        with_token(&url, token).unwrap_or(url)
     }
 
     /// Reads `token_file`, a leading `~` naming `home`. Off the UI thread,

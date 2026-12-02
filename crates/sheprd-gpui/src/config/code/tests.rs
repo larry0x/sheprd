@@ -113,16 +113,28 @@ fn a_corrupt_file_warns_with_its_path_and_the_address_stays_as_written() {
 }
 
 #[test]
-fn an_address_typed_in_settings_gets_the_files_token() {
+fn only_the_configured_server_gets_the_files_token_from_settings() {
     let (config, _, _dir) = load(Some(b"abc"), URL, "");
-    let typed = WebUrl::try_from("http://127.0.0.1:9000/?tkn=typed").unwrap();
+    let typed = |text: &str| config.code.with_file_token(WebUrl::try_from(text).unwrap());
+    // The configured origin, as the field shows it, gets the token.
+    assert_eq!(typed(URL).as_str(), "http://127.0.0.1:38517/?tkn=abc");
+    // A token the user typed is kept.
     assert_eq!(
-        config.code.with_file_token(typed).as_str(),
-        "http://127.0.0.1:9000/?tkn=abc"
+        typed("http://127.0.0.1:38517/?tkn=typed").as_str(),
+        "http://127.0.0.1:38517/?tkn=typed"
     );
+    // Another port, host, or scheme never sees the secret.
+    for other in [
+        "http://127.0.0.1:9000/",
+        "https://their-site.example/",
+        "https://127.0.0.1:38517/",
+    ] {
+        assert_eq!(typed(other).as_str(), other);
+    }
+    // Without a token file nothing changes.
     let unset = CodeConfig::default();
-    let typed = WebUrl::try_from("http://127.0.0.1:9000/?tkn=typed").unwrap();
-    assert_eq!(unset.with_file_token(typed.clone()), typed);
+    let url = WebUrl::try_from(URL).unwrap();
+    assert_eq!(unset.with_file_token(url.clone()), url);
 }
 
 #[test]

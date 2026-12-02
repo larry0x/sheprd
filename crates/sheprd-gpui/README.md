@@ -4029,7 +4029,9 @@ token_file = "~/.vscode/cli/serve-web-token"
 
 `code serve-web` keeps its token in that file unless given one. The app reads
 it at load, trimmed, and adds it to the address as `?tkn=`; **Settings >
-Code** says where the token comes from, and **Test connection** uses it.
+Code** says where the token comes from, and **Test connection** uses it for
+that address only: an address on another host, port, or scheme, or one typed
+with its own `?tkn=`, is tested without it.
 A `?tkn=` already in `url` that differs is replaced, with a warning. A file
 that is missing, unreadable, or holds no token (characters other than
 `A-Z a-z 0-9 - _`, or over 4 KiB) leaves the address as written and warns,
